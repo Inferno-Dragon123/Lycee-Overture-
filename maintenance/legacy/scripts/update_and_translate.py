@@ -7,6 +7,7 @@ import argparse
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -23,7 +24,7 @@ from update_japanese_database import main as update_japanese_main, ROOT, WORK, D
 from translation_terms import normalize_translation_terms
 from translation_identity import (align_translation_body, canonical_groups,
     family_key, numeric_code, split_provenance)
-from translation_protection import PendingReview, ProtectedTranslation, review_digest
+from translation_protection import PendingReview, ProtectedTranslation, read_review, review_digest
 from translation_span_review import review_pending
 
 CHINESE_DATABASE = ROOT / 'lycee-chinese-database-final.json'
@@ -172,6 +173,15 @@ def translation_key(card, source_text=None):
     return family_key(card, revision, os.environ.get('DEEPSEEK_MODEL', DEEPSEEK_MODEL), source_text)
 
 
+def has_effect(card):
+    return bool(split_provenance(card.get('japaneseText'))[0].strip())
+
+
+def needs_translation(card, chinese):
+    current = chinese.get(card['code'])
+    return current is None or (has_effect(card) and not has_effect(current))
+
+
 def translate_cards(new_cards, api_key, work_dir, workers=1, reuse=None, reuse_dates=None,
                     source_cards=None):
     """Translate each numeric family once against its complete canonical source."""
@@ -183,6 +193,7 @@ def translate_cards(new_cards, api_key, work_dir, workers=1, reuse=None, reuse_d
         groups[numeric_code(card['code'])].append(card)
     reuse = reuse or {}
     reuse_dates = reuse_dates or {}
+    reviewed = read_review().get('translations', {})
 
     def translate_group(item):
         base, cards = item
@@ -197,7 +208,11 @@ def translate_cards(new_cards, api_key, work_dir, workers=1, reuse=None, reuse_d
             if not original.strip():
                 text = ''  # A card with no effect still needs a matching Chinese record.
             else:
-                ProtectedTranslation(original)  # Check complete source coverage before reuse or requests.
+                approval = reviewed.get(base)
+                if approval and approval['sourceHash'] == hashlib.sha256(original.encode()).hexdigest():
+                    text = validate_translation(original, approval['text'])
+                else:
+                    ProtectedTranslation(original)  # Check complete source coverage before reuse or requests.
             if text is None and key in reuse:
                 try:
                     text = validate_translation(original, reuse[key])
@@ -256,12 +271,19 @@ def merge_chinese_database(new_translations):
     original = CHINESE_DATABASE.read_bytes() if CHINESE_DATABASE.exists() else None
     db = json.loads(original) if original else {'generatedAt': now_iso(), 'cards': []}
     codes = {c['code'] for c in db['cards']}
+    by_code = {card['code']: card for card in new_translations}
+    changed = False
+    for card in db['cards']:
+        incoming = by_code.get(card['code'])
+        if incoming and not has_effect(card) and has_effect(incoming):
+            card.update(japaneseText=incoming['japaneseText'], translatedAt=incoming.get('translatedAt') or now_iso())
+            changed = True
     additions = []
     for card in new_translations:
         if card['code'] not in codes:
             additions.append(card)
             codes.add(card['code'])
-    if not additions:
+    if not additions and not changed:
         return False
     db['cards'] = sorted(db['cards'] + additions, key=sort_key)
     db['totalCards'] = len(db['cards'])
@@ -287,9 +309,11 @@ def align_databases():
             save_database(path, db, original)
         databases.append(db)
     jp, zh = ({c['code'] for c in d['cards']} for d in databases)
+    zh_records = {card['code']: card for card in databases[1]['cards']}
+    missing = {card['code'] for card in databases[0]['cards'] if needs_translation(card, zh_records)}
     return {'japaneseRecords': len(databases[0]['cards']), 'chineseRecords': len(databases[1]['cards']),
             'japaneseUnique': len(jp), 'chineseUnique': len(zh),
-            'missingChinese': sorted(jp - zh), 'chineseOnly': sorted(zh - jp)}
+            'missingChinese': sorted(missing), 'chineseOnly': sorted(zh - jp)}
 
 
 def git_commit_and_push(files, message):
@@ -337,8 +361,9 @@ def main(argv=None):
     zh = load_json(CHINESE_DATABASE) if CHINESE_DATABASE.exists() else {'cards': []}
     originals = {c['code']: c for c in jp['cards']}
     existing = {c['code']: c for c in zh['cards']}
-    missing = sorted([c for code, c in originals.items() if code not in existing], key=sort_key)
-    source_groups = canonical_groups(jp['cards'])
+    missing = sorted([c for c in originals.values() if needs_translation(c, existing)], key=sort_key)
+    missing_groups = {numeric_code(c['code']) for c in missing}
+    source_groups = canonical_groups(card for card in jp['cards'] if numeric_code(card['code']) in missing_groups)
     reuse = {}
     reuse_dates = {}
     for group in source_groups.values():
@@ -357,7 +382,7 @@ def main(argv=None):
             reuse[key] = reusable
             reuse_dates[key] = card.get('translatedAt') if reusable == old_body else now_iso()
             break
-    print(f'Missing Chinese: {len(missing)} cards, {len({numeric_code(c["code"]) for c in missing})} numeric groups', flush=True)
+    print(f'Missing Chinese: {len(missing)} cards, {len(missing_groups)} numeric groups', flush=True)
     work_dir = WORK / 'alignment'
     if args.dry_run:
         save_json(work_dir / 'dry-run.json', {'checkedAt': now_iso(), 'missingChinese': [c['code'] for c in missing]})
