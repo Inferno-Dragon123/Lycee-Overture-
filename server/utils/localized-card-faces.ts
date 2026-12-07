@@ -8,7 +8,7 @@ import { loadIconPack } from '../lib/card-localization/icons.mjs';
 import { assetSha256, openLocalAsset, readLocalImage } from '../lib/card-localization/local-assets.mjs';
 import { createCardRenderer } from '../lib/card-localization/render.mjs';
 import type { CardEffectBounds, CardEffectTemplate } from '../lib/card-localization/types';
-import { loadCardArtwork } from './card-artwork';
+import { createLocalizedArtworkLoader, loadCardArtwork } from './card-artwork';
 import { localizedRenditionBlocks } from './localized-card-effects';
 
 type ImageFile = { file: string; sha256: string };
@@ -234,9 +234,9 @@ export async function createLocalizedCardFaces(manifestFile: string, loadArtwork
 }
 
 let service: ReturnType<typeof createLocalizedCardFaces> | undefined;
-export async function getLocalizedCardFaces(manifest: string) {
+export async function getLocalizedCardFaces(manifest: string, originalOrigin: string) {
   if (!manifest) return null;
-  service ??= createLocalizedCardFaces(manifest).catch((error) => {
+  service ??= createLocalizedCardFaces(manifest, createLocalizedArtworkLoader(originalOrigin)).catch((error) => {
     service = undefined;
     throw error;
   });

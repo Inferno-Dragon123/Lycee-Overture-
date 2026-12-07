@@ -16,6 +16,7 @@ export default defineNuxtConfig({
     workflowLegacySource: 'remote',
     catalogSource: 'assets',
     cardLocalizationManifest: 'server/card-localization-assets/manifest.json',
+    cardLocalizationOriginalOrigin: !previewDir && process.platform === 'linux' ? 'https://www.lycee-toolbox.top' : '',
     workflowAuthPublicOrigin: '',
     workflowLegacyIdentitySocket: '',
     workflowPublicOrigin: '',

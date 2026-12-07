@@ -6,7 +6,8 @@ export default defineEventHandler(async (event) => {
   const version = /^([a-f0-9]{32})\.png$/u.exec(getRouterParam(event, 'version') ?? '')?.[1];
   if (code.length > 24 || !cardFaceCodePattern.test(code) || !version) throw localizedFaceNotFound();
 
-  const service = await getLocalizedCardFaces(useRuntimeConfig(event).cardLocalizationManifest);
+  const config = useRuntimeConfig(event);
+  const service = await getLocalizedCardFaces(config.cardLocalizationManifest, config.cardLocalizationOriginalOrigin);
   if (!service) throw localizedFaceNotFound();
   const png = await service.png(code, version, (await getCatalog()).byCode);
   setResponseHeaders(event, {

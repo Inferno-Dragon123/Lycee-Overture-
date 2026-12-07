@@ -1,5 +1,7 @@
+import { Agent, fetch as fetchWithLoopback } from "undici";
 import { fetchOfficialArtwork } from "./artwork-transport";
 
+const OFFICIAL_ARTWORK = /^https:\/\/lycee-tcg\.com\/card\/image\/(LO-\d+[A-Za-z0-9-]*)\.png$/u;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_CACHE_BYTES = 64 * 1024 * 1024;
 // A 60-card deck can need original artwork for both the selected and base printings.
@@ -20,7 +22,7 @@ export function createCardArtworkLoader(fetchImage: ArtworkFetcher = fetch) {
   const pending = new Map<string, Promise<Artwork>>();
   let bytes = 0;
   return async function load(source: string) {
-    if (!/^https:\/\/lycee-tcg\.com\/card\/image\/LO-\d+[A-Za-z0-9-]*\.png$/.test(source))
+    if (!OFFICIAL_ARTWORK.test(source))
       throw new Error("Unsupported card artwork source");
     const hit = cache.get(source);
     if (hit) {
@@ -59,3 +61,27 @@ export function createCardArtworkLoader(fetchImage: ArtworkFetcher = fetch) {
 }
 
 export const loadCardArtwork = createCardArtworkLoader(fetchOfficialArtwork);
+
+const localImageProxy = new Agent({ connect: { lookup: (_host, options, callback) => {
+  if (options.all) callback(null, [{ address: '127.0.0.1', family: 4 }]);
+  else callback(null, '127.0.0.1', 4);
+} } });
+
+const fetchOriginalProxy: ArtworkFetcher = (url, options) => fetchWithLoopback(url, {
+  ...options, dispatcher: localImageProxy,
+  signal: AbortSignal.any([options.signal, AbortSignal.timeout(3500)]),
+});
+
+export function createLocalizedArtworkLoader(origin: string, upstream = loadCardArtwork, fetchProxy = fetchOriginalProxy) {
+  if (!origin) return upstream;
+  const trusted = new URL(origin);
+  if (trusted.protocol !== 'https:' || trusted.username || trusted.password || trusted.href !== `${trusted.origin}/`) {
+    throw new Error('The local original image proxy must be an HTTPS origin');
+  }
+  // Preserve HTTPS hostname and certificate validation while connecting to the local Nginx.
+  const fromProxy = createCardArtworkLoader((source, options) => {
+    const code = OFFICIAL_ARTWORK.exec(source)![1];
+    return fetchProxy(`${trusted.origin}/api/cards/${code}/image`, options);
+  });
+  return (source: string) => fromProxy(source).catch(() => upstream(source));
+}

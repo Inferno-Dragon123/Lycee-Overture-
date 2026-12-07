@@ -17,7 +17,8 @@ export default defineEventHandler(async (event) => {
     )))) {
     throw createError({ statusCode: 400, message: '卡图版本需要对应本次查询的卡号。' });
   }
-  const service = await getLocalizedCardFaces(useRuntimeConfig(event).cardLocalizationManifest);
+  const config = useRuntimeConfig(event);
+  const service = await getLocalizedCardFaces(config.cardLocalizationManifest, config.cardLocalizationOriginalOrigin);
   if (!service || !codes.size) return { faces: {}, unavailable: [...codes] };
   return service.list([...codes], (await getCatalog()).byCode, body.prepare ?? false, known);
 });
