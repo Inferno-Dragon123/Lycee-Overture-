@@ -7,15 +7,15 @@ import { baseCardFaceCode, cardFaceCodePattern, localizedCardFaceUrl, type Local
 import { loadIconPack } from '../lib/card-localization/icons.mjs';
 import { assetSha256, openLocalAsset, readLocalImage } from '../lib/card-localization/local-assets.mjs';
 import { createCardRenderer } from '../lib/card-localization/render.mjs';
-import type { CardEffectBounds, CardEffectTemplate } from '../lib/card-localization/types';
+import { catalogEffectTypes, type CardEffectBounds, type CardEffectTemplate, type CardEffectType } from '../../shared/card-localization/types';
 import { createLocalizedArtworkLoader, loadCardArtwork } from './card-artwork';
-import { localizedRenditionBlocks } from './localized-card-effects';
+import { localizedRenditionBlocks } from '../../shared/card-localization/effects';
 
 type ImageFile = { file: string; sha256: string };
 type Asset = {
   image: ImageFile;
   cleanUnderlay?: ImageFile;
-  type: 'character' | 'event' | 'item' | 'field';
+  type: CardEffectType;
   template: CardEffectTemplate;
   bounds?: CardEffectBounds;
 };
@@ -30,9 +30,6 @@ const artworkConcurrency = 8;
 const maxCachedPngBytes = 96 * 1024 * 1024;
 const digestPattern = /^[a-f0-9]{64}$/u;
 const types = new Set(['character', 'event', 'item', 'field']);
-const catalogTypes = new Map<string, Asset['type']>([
-  ['キャラクター', 'character'], ['イベント', 'event'], ['アイテム', 'item'], ['エリア', 'field'],
-]);
 
 export const localizedFaceNotFound = () => createError({ statusCode: 404, message: '该版本的汉化卡图暂不可用。' });
 
@@ -120,7 +117,7 @@ export async function createLocalizedCardFaces(manifestFile: string, loadArtwork
     if (!card || !base) return null;
     const asset = assets.get(code);
     const baseAsset = assets.get(base.code);
-    const type = baseAsset?.type ?? catalogTypes.get(base.category);
+    const type = baseAsset?.type ?? catalogEffectTypes.get(base.category);
     if (!type || (!manifest.catalogArtwork && !baseAsset)) return null;
     const blocks = localizedRenditionBlocks(card, base);
     if (!blocks.ruleless && !blocks.regular.length && !blocks.hand.length) return null;

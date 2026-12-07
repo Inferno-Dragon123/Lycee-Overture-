@@ -46,33 +46,44 @@ export async function renderPrint(
   settings: PrintSettings,
   list = false,
   signal?: AbortSignal,
-  localizedFaces?: Readonly<Record<string, string>>,
+  loadLocalized?: (card: Card) => Promise<HTMLCanvasElement>,
 ): Promise<RenderedPages> {
   const cards = printCards(q, catalog),
     unique = [...new Map(cards.map((c) => [c.code, c])).values()],
-    missing: string[] = [],
-    images = new Map<string, HTMLImageElement>();
-  let cursor = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(4, unique.length) }, async () => {
-      while (cursor < unique.length) {
-        if (signal?.aborted) throw new Error("cancelled");
-        const c = unique[cursor++]!;
-        try {
-          const src = localizedFaces ? localizedFaces[c.code] : cardTextureSource(c.img);
-          if (!src) throw new Error(c.code);
-          images.set(c.code, await load(c, src));
-        } catch {
-          missing.push(c.code);
+    missing = new Set<string>(),
+    images = new Map<string, HTMLImageElement | HTMLCanvasElement>();
+  function releaseImages(keep?: string) {
+    for (const [code, image] of images) {
+      if (code === keep) continue;
+      if (image instanceof HTMLCanvasElement) image.width = image.height = 1;
+      images.delete(code);
+    }
+  }
+  async function loadImages(batch: Card[]) {
+    const needed = [...new Set(batch)].filter(card => !images.has(card.code) && !missing.has(card.code));
+    let cursor = 0;
+    await Promise.all(
+      Array.from({ length: Math.min(4, needed.length) }, async () => {
+        while (!signal?.aborted && cursor < needed.length) {
+          const card = needed[cursor++]!;
+          try {
+            const image = loadLocalized && !list
+              ? await loadLocalized(card)
+              : await load(card, cardTextureSource(card.img));
+            images.set(card.code, image);
+          } catch {
+            if (!signal?.aborted) missing.add(card.code);
+          }
         }
-      }
-    }),
-  );
-  if (signal?.aborted) throw new Error("cancelled");
+      }),
+    );
+    signal?.throwIfAborted();
+  }
   const s = list ? defaultPrintSettings : settings;
   const layout = printLayout(s), source = cards, perPage = layout.perPage, result: string[] = [];
   const scale = 200 / 25.4;
   if (list) {
+    await loadImages(unique);
     await document.fonts.ready;
     const measuring = document.createElement('canvas').getContext('2d')!;
     measuring.font = '3.2px "Microsoft YaHei", sans-serif';
@@ -101,47 +112,52 @@ export async function renderPrint(
       result.push(canvas.toDataURL('image/png')); canvas.width = canvas.height = 1;
       await new Promise(resolve => setTimeout(resolve, 0));
     }
-    return { images: result, width: 210, height: 297, missing };
+    return { images: result, width: 210, height: 297, missing: [...missing] };
   }
-  for (let start = 0; start < Math.max(1, source.length); start += perPage) {
-    if (signal?.aborted) throw new Error("cancelled");
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(s.pageWidth * scale);
-    canvas.height = Math.round(s.pageHeight * scale);
-    const ctx = canvas.getContext("2d")!;
-    ctx.scale(scale, scale);
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, s.pageWidth, s.pageHeight);
-    ctx.fillStyle = "#17241d";
-    source.slice(start, start + perPage).forEach((c, i) => {
-      const x = layout.x + (i % layout.columns) * (s.cardWidth + s.gap),
-        y = layout.y + Math.floor(i / layout.columns) * (s.cardHeight + s.gap),
-        w = s.cardWidth,
-        h = s.cardHeight;
-      const image = images.get(c.code);
-      if (image) {
-        const fit = Math.min(w / image.width, h / image.height);
-        ctx.drawImage(
-          image,
-          x + (w - image.width * fit) / 2,
-          y + (h - image.height * fit) / 2,
-          image.width * fit,
-          image.height * fit,
-        );
-      } else {
-        ctx.strokeStyle = "#999";
-        ctx.strokeRect(x, y, w, h);
-        ctx.fillStyle = "#333";
-        ctx.font = "2.8px sans-serif";
-        ctx.fillText(c.code, x + 1, y + h / 2, w - 2);
-      }
-
-    });
-    result.push(canvas.toDataURL("image/png"));
-    canvas.width = canvas.height = 1;
-    await new Promise((resolve) => setTimeout(resolve, 0));
+  try {
+    for (let start = 0; start < Math.max(1, source.length); start += perPage) {
+      const batch = source.slice(start, start + perPage);
+      await loadImages(batch);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(s.pageWidth * scale);
+      canvas.height = Math.round(s.pageHeight * scale);
+      const ctx = canvas.getContext("2d")!;
+      ctx.scale(scale, scale);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, s.pageWidth, s.pageHeight);
+      batch.forEach((c, i) => {
+        const x = layout.x + (i % layout.columns) * (s.cardWidth + s.gap),
+          y = layout.y + Math.floor(i / layout.columns) * (s.cardHeight + s.gap),
+          w = s.cardWidth,
+          h = s.cardHeight;
+        const image = images.get(c.code);
+        if (image) {
+          const fit = Math.min(w / image.width, h / image.height);
+          ctx.drawImage(
+            image,
+            x + (w - image.width * fit) / 2,
+            y + (h - image.height * fit) / 2,
+            image.width * fit,
+            image.height * fit,
+          );
+        } else {
+          ctx.strokeStyle = "#999";
+          ctx.strokeRect(x, y, w, h);
+          ctx.fillStyle = "#333";
+          ctx.font = "2.8px sans-serif";
+          ctx.fillText(c.code, x + 1, y + h / 2, w - 2);
+        }
+      });
+      result.push(canvas.toDataURL("image/png"));
+      canvas.width = canvas.height = 1;
+      // printCards groups copies together, so only the last card can continue on the next page.
+      releaseImages(source[start + perPage]?.code);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+  } finally {
+    releaseImages();
   }
-  return { images: result, width: s.pageWidth, height: s.pageHeight, missing };
+  return { images: result, width: s.pageWidth, height: s.pageHeight, missing: [...missing] };
 }
 export async function downloadPdf(name: string, pages: RenderedPages) {
   const { jsPDF } = await import("jspdf");

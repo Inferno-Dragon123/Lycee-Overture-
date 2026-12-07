@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { CARD_HEIGHT, CARD_WIDTH } from './bounds.mjs';
+import { CARD_HEIGHT, CARD_WIDTH } from '../../../shared/card-localization/bounds.mjs';
 
 export async function readCardPixels(image, normalizeSize = false) {
   const input = sharp(image, { limitInputPixels: CARD_WIDTH * CARD_HEIGHT * (normalizeSize ? 4 : 1), failOn: 'error' });

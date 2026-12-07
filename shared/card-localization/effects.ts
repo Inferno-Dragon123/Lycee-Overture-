@@ -1,6 +1,6 @@
-import { basicAbilityTerms, readBracket } from '../../shared/domain/basic-abilities.ts';
-import { specialAbilityTerms } from '../../shared/domain/special-abilities.ts';
-import type { Card } from '../../shared/domain/catalog.ts';
+import { basicAbilityTerms, readBracket } from '../domain/basic-abilities.ts';
+import { specialAbilityTerms } from '../domain/special-abilities.ts';
+import type { Card } from '../domain/catalog.ts';
 
 const specialHeadings = new Map(specialAbilityTerms.flatMap(term => [
   [term.label, term.value], [term.japanese, term.value],

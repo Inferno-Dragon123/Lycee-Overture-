@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const localizationPreview = process.env.EASYLC_LOCALIZATION_PREVIEW_DIR;
 const previewDir = localizationPreview ? resolve(localizationPreview) : undefined;
+const browserPreview = previewDir && process.env.EASYLC_LOCALIZATION_BROWSER_PREVIEW === '1';
 
 export default defineNuxtConfig({
   compatibilityDate: "2026-10-07",
@@ -17,6 +18,7 @@ export default defineNuxtConfig({
     catalogSource: 'assets',
     cardLocalizationManifest: 'server/card-localization-assets/manifest.json',
     cardLocalizationOriginalOrigin: !previewDir && process.platform === 'linux' ? 'https://www.lycee-toolbox.top' : '',
+    public: { cardLocalizationPreview: browserPreview ? '/localization-preview/manifest.json' : '' },
     workflowAuthPublicOrigin: '',
     workflowLegacyIdentitySocket: '',
     workflowPublicOrigin: '',
@@ -26,11 +28,19 @@ export default defineNuxtConfig({
   shadcn: { prefix: "Ui", componentDir: "./app/components/ui" },
   css: ["~/assets/css/main.css"],
   ...(previewDir ? { buildDir: join(previewDir, '.nuxt') } : {}),
-  vite: { plugins: [tailwindcss()], worker: { format: "es" } },
+  vite: {
+    plugins: [tailwindcss()], worker: { format: "es" },
+    optimizeDeps: { include: ['fontkit', 'fast-png'] },
+    ...(previewDir ? { cacheDir: join(previewDir, '.vite') } : {}),
+  },
   nitro: {
+    externals: { inline: [/[/\\]shared[/\\]card-localization[/\\]/] },
     ...(previewDir ? {
       output: { dir: join(previewDir, '.output') },
-      publicAssets: [{ dir: join(previewDir, 'images'), baseURL: '/localization-samples' }],
+      publicAssets: [
+        { dir: join(previewDir, 'images'), baseURL: '/localization-samples' },
+        ...(browserPreview ? [{ dir: join(previewDir, 'browser-assets'), baseURL: '/localization-preview' }] : []),
+      ],
     } : {}),
     serverAssets: [
       { baseName: 'rule-downloads', dir: fileURLToPath(new URL('./public/assets', import.meta.url)) },

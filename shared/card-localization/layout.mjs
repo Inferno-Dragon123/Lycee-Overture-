@@ -1,4 +1,4 @@
-import { splitIconTags } from './icons.mjs';
+import { splitIconTags } from './icon-tags.mjs';
 
 export const MIN_CARD_TEXT_SIZE = 13;
 export const MIN_FRAMED_CARD_TEXT_SIZE = 11;

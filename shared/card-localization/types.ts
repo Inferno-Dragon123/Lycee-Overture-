@@ -16,3 +16,9 @@ export interface CardEffectBounds {
   top?: number;
   separator?: number;
 }
+
+export type CardEffectType = 'character' | 'event' | 'item' | 'field';
+
+export const catalogEffectTypes = new Map<string, CardEffectType>([
+  ['キャラクター', 'character'], ['イベント', 'event'], ['アイテム', 'item'], ['エリア', 'field'],
+]);

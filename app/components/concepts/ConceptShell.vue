@@ -609,7 +609,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", closeWithEscape));
             >完整卡牌详情，数量操作同步当前本地卡组。</DialogDescription
           ><div class="p-detail-close-row"><span>卡牌详情</span><DialogClose v-bind="iconActionAttrs" class="p-icon" aria-label="关闭详情"><X /></DialogClose></div>
           <div v-if="selected" class="p-detail-body">
-            <CardDetailArtwork :key="selected.code" :code="selected.code" :image="selected.img" :name="selected.name" />
+            <CardDetailArtwork :key="selected.code" :code="selected.code" :image="selected.img" :name="selected.name" :catalog="catalog.byCode.value" />
             <div class="p-detail-info">
               <span class="p-kicker"
                 >{{ selected.code }} · {{ selected.rarity }}</span

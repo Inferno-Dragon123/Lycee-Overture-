@@ -27,6 +27,7 @@ const state = useShowcase(),
   library = usePracticeDecks(),
   route = useRoute(),
   account = useWorkflowAccount();
+const previewAssets = useRuntimeConfig().public.cardLocalizationPreview;
 const transfer = useState<LibraryDeck | null>("workflow-tool-deck", () => null);
 const active = ref(
   ["tts", "list", "images"].includes(String(route.query.tool))
@@ -111,12 +112,12 @@ async function regenerate() {
   if (tool === 'tts') json.value = '';
   try {
     let faces: Record<string, string> | undefined;
-    if (tool !== 'list' && faceLanguage.value === 'zh') {
+    if (tool === 'tts' && faceLanguage.value === 'zh') {
       const codes = [...new Set(printCards(deck, cards).map(card => card.code))];
       faces = {};
       if (codes.length) {
         const localized = await $fetch<LocalizedCardFaces>('/api/cards/localized', {
-          method: 'POST', signal, body: { codes, prepare: tool === 'tts' },
+          method: 'POST', signal, body: { codes, prepare: true },
         });
         if (id !== renderId) return;
         if (localized.unavailable.length) {
@@ -127,7 +128,7 @@ async function regenerate() {
         for (const code of codes) {
           const face = localized.faces[code];
           if (!face || face.sourceCode !== code) throw new Error(`这个版本的汉化卡图暂不可用：${code}`);
-          faces[code] = tool === 'tts' ? new URL(face.url, window.location.origin).href : face.url;
+          faces[code] = new URL(face.url, window.location.origin).href;
         }
       }
     }
@@ -139,6 +140,8 @@ async function regenerate() {
       ttsReady.value = true;
       return;
     }
+    const localized = tool === 'images' && faceLanguage.value === 'zh' && Object.keys(deck).length > 0
+      ? (await import('~/utils/localized-artwork.mjs')).renderLocalizedArtwork : undefined;
     const result = await renderPrint(
       name.value,
       deck,
@@ -146,12 +149,17 @@ async function regenerate() {
       settings.value,
       tool === 'list',
       signal,
-      faces,
+      localized && (card => localized(card, cards, signal, previewAssets)),
     );
     if (id === renderId) {
       pages.value = result;
-      if (result.missing.length)
-        error.value = `${result.missing.length} 种卡图读取失败，请重试后导出：${result.missing.join("、")}`;
+      if (result.missing.length) {
+        const shown = result.missing.slice(0, 8).join('、');
+        const remaining = result.missing.length > 8 ? ' 等' : '';
+        error.value = localized
+          ? `${shown}${remaining}（${result.missing.length} 种）汉化卡图生成失败。可重试或改用原版卡图导出。`
+          : `${result.missing.length} 种卡图读取失败，请重试后导出：${result.missing.join("、")}`;
+      }
     }
   } catch (e) {
     if (id === renderId) {

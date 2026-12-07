@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Download } from 'lucide-vue-next';
 import { cardTextureSource } from '#shared/domain/card-artwork';
-import type { LocalizedCardFaces } from '#shared/domain/card-faces';
+import type { Card } from '#shared/domain/catalog';
 import OrbitButton from './OrbitButton.vue';
 
-const props = defineProps<{ code: string; image: string; name: string }>();
+const props = defineProps<{ code: string; image: string; name: string; catalog: ReadonlyMap<string, Card> }>();
+const previewAssets = useRuntimeConfig().public.cardLocalizationPreview;
 const busy = ref(false);
 const message = ref('');
 let controller: AbortController | undefined;
@@ -17,21 +18,20 @@ async function downloadLocalized() {
   busy.value = true;
   message.value = '';
   try {
-    const result = await $fetch<LocalizedCardFaces>('/api/cards/localized', {
-      method: 'POST', body: { codes: [code] }, signal: request.signal,
-    });
-    const face = result.faces[code];
-    if (!face || face.sourceCode !== code) {
+    const { renderLocalizedPng, LocalizedArtworkUnavailable } = await import('~/utils/localized-artwork.mjs');
+    const card = props.catalog.get(code);
+    if (!card) {
       message.value = '这个版本的汉化图暂不可用。';
       return;
     }
-    const response = await fetch(face.url, { signal: request.signal });
-    if (response.status === 404) {
-      message.value = '这个版本的汉化图暂不可用。';
+    let image: Blob;
+    try {
+      image = await renderLocalizedPng(card, props.catalog, request.signal, previewAssets);
+    } catch (error) {
+      if (!(error instanceof LocalizedArtworkUnavailable)) throw error;
+      if (!request.signal.aborted) message.value = '这个版本的汉化图暂不可用。';
       return;
     }
-    if (!response.ok) throw new Error('Card face download failed');
-    const image = await response.blob();
     if (request.signal.aborted) return;
     const url = URL.createObjectURL(image);
     const link = document.createElement('a');
