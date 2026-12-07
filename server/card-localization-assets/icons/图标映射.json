@@ -1,0 +1,353 @@
+{
+  "version": 1,
+  "brackets": {
+    "open": "[",
+    "close": "]",
+    "match_entire_body": true,
+    "unknown": "preserve",
+    "case_sensitive": true
+  },
+  "attribute_sequence": {
+    "pattern": "^[宙日無月花雪]+$",
+    "expand": "one icon per character, left to right"
+  },
+  "source_spellings": {
+    "星": "無",
+    "コスト": "COST能力",
+    "常時": "常时",
+    "手札宣言": "手牌宣言",
+    "誘発": "诱发"
+  },
+  "items": {
+    "[宙]": {
+      "label": "宙",
+      "category": "attribute",
+      "source_label": "宙",
+      "visible_text_or_symbol": "图案",
+      "svg": "SVG/01_费用属性/宙.svg",
+      "png": "PNG/01_费用属性/宙.png",
+      "png_size": [
+        55,
+        52
+      ],
+      "treatment": "原 PNG 内嵌于 SVG",
+      "source_url": "https://lycee-tcg.com/rule/images/attribute_5.png",
+      "reference_card_url": ""
+    },
+    "[日]": {
+      "label": "日",
+      "category": "attribute",
+      "source_label": "日",
+      "visible_text_or_symbol": "图案",
+      "svg": "SVG/01_费用属性/日.svg",
+      "png": "PNG/01_费用属性/日.png",
+      "png_size": [
+        52,
+        52
+      ],
+      "treatment": "原 PNG 内嵌于 SVG",
+      "source_url": "https://lycee-tcg.com/rule/images/attribute_3.png",
+      "reference_card_url": ""
+    },
+    "[無]": {
+      "label": "無",
+      "category": "attribute",
+      "source_label": "星",
+      "visible_text_or_symbol": "星形图案",
+      "svg": "SVG/01_费用属性/無.svg",
+      "png": "PNG/01_费用属性/無.png",
+      "png_size": [
+        52,
+        52
+      ],
+      "treatment": "原 PNG 内嵌于 SVG",
+      "source_url": "https://lycee-tcg.com/rule/images/attribute_6.png",
+      "reference_card_url": ""
+    },
+    "[月]": {
+      "label": "月",
+      "category": "attribute",
+      "source_label": "月",
+      "visible_text_or_symbol": "图案",
+      "svg": "SVG/01_费用属性/月.svg",
+      "png": "PNG/01_费用属性/月.png",
+      "png_size": [
+        52,
+        52
+      ],
+      "treatment": "原 PNG 内嵌于 SVG",
+      "source_url": "https://lycee-tcg.com/rule/images/attribute_4.png",
+      "reference_card_url": ""
+    },
+    "[花]": {
+      "label": "花",
+      "category": "attribute",
+      "source_label": "花",
+      "visible_text_or_symbol": "图案",
+      "svg": "SVG/01_费用属性/花.svg",
+      "png": "PNG/01_费用属性/花.png",
+      "png_size": [
+        52,
+        52
+      ],
+      "treatment": "原 PNG 内嵌于 SVG",
+      "source_url": "https://lycee-tcg.com/rule/images/attribute_2.png",
+      "reference_card_url": ""
+    },
+    "[雪]": {
+      "label": "雪",
+      "category": "attribute",
+      "source_label": "雪",
+      "visible_text_or_symbol": "图案",
+      "svg": "SVG/01_费用属性/雪.svg",
+      "png": "PNG/01_费用属性/雪.png",
+      "png_size": [
+        52,
+        52
+      ],
+      "treatment": "原 PNG 内嵌于 SVG",
+      "source_url": "https://lycee-tcg.com/rule/images/attribute_1.png",
+      "reference_card_url": ""
+    },
+    "[0]": {
+      "label": "0",
+      "category": "special_cost",
+      "source_label": "0",
+      "visible_text_or_symbol": "0",
+      "svg": "SVG/02_特殊代价/0.svg",
+      "png": "PNG/02_特殊代价/0.png",
+      "png_size": [
+        51,
+        51
+      ],
+      "treatment": "原 PNG 内嵌于 SVG",
+      "source_url": "https://lycee-tcg.com/rule/images/cost_3.png",
+      "reference_card_url": ""
+    },
+    "[C1]": {
+      "label": "C1",
+      "category": "special_cost",
+      "source_label": "C1",
+      "visible_text_or_symbol": "1",
+      "svg": "SVG/02_特殊代价/C1.svg",
+      "png": "PNG/02_特殊代价/C1.png",
+      "png_size": [
+        49,
+        51
+      ],
+      "treatment": "原 PNG 内嵌于 SVG",
+      "source_url": "https://lycee-tcg.com/rule/images/cost_4.png",
+      "reference_card_url": ""
+    },
+    "[C2]": {
+      "label": "C2",
+      "category": "special_cost",
+      "source_label": "C2",
+      "visible_text_or_symbol": "2",
+      "svg": "SVG/02_特殊代价/C2.svg",
+      "png": "PNG/02_特殊代价/C2.png",
+      "png_size": [
+        392,
+        408
+      ],
+      "treatment": "官网 C1/D1 原图底图＋矢量数字",
+      "source_url": "https://lycee-tcg.com/rule/images/cost_4.png",
+      "reference_card_url": "https://lycee-tcg.com/card/card_detail.pl?cardno=LO-4073"
+    },
+    "[C3]": {
+      "label": "C3",
+      "category": "special_cost",
+      "source_label": "C3",
+      "visible_text_or_symbol": "3",
+      "svg": "SVG/02_特殊代价/C3.svg",
+      "png": "PNG/02_特殊代价/C3.png",
+      "png_size": [
+        392,
+        408
+      ],
+      "treatment": "官网 C1/D1 原图底图＋矢量数字",
+      "source_url": "https://lycee-tcg.com/rule/images/cost_4.png",
+      "reference_card_url": "https://lycee-tcg.com/card/card_detail.pl?cardno=LO-3889"
+    },
+    "[C4]": {
+      "label": "C4",
+      "category": "special_cost",
+      "source_label": "C4",
+      "visible_text_or_symbol": "4",
+      "svg": "SVG/02_特殊代价/C4.svg",
+      "png": "PNG/02_特殊代价/C4.png",
+      "png_size": [
+        392,
+        408
+      ],
+      "treatment": "官网 C1/D1 原图底图＋矢量数字",
+      "source_url": "https://lycee-tcg.com/rule/images/cost_4.png",
+      "reference_card_url": "https://lycee-tcg.com/card/card_detail.pl?cardno=LO-6485"
+    },
+    "[D1]": {
+      "label": "D1",
+      "category": "special_cost",
+      "source_label": "D1",
+      "visible_text_or_symbol": "1",
+      "svg": "SVG/02_特殊代价/D1.svg",
+      "png": "PNG/02_特殊代价/D1.png",
+      "png_size": [
+        53,
+        51
+      ],
+      "treatment": "原 PNG 内嵌于 SVG",
+      "source_url": "https://lycee-tcg.com/rule/images/cost_2.png",
+      "reference_card_url": ""
+    },
+    "[D2]": {
+      "label": "D2",
+      "category": "special_cost",
+      "source_label": "D2",
+      "visible_text_or_symbol": "2",
+      "svg": "SVG/02_特殊代价/D2.svg",
+      "png": "PNG/02_特殊代价/D2.png",
+      "png_size": [
+        424,
+        408
+      ],
+      "treatment": "官网 C1/D1 原图底图＋矢量数字",
+      "source_url": "https://lycee-tcg.com/rule/images/cost_2.png",
+      "reference_card_url": "https://lycee-tcg.com/card/card_detail.pl?cardno=LO-0034"
+    },
+    "[D3]": {
+      "label": "D3",
+      "category": "special_cost",
+      "source_label": "D3",
+      "visible_text_or_symbol": "3",
+      "svg": "SVG/02_特殊代价/D3.svg",
+      "png": "PNG/02_特殊代价/D3.png",
+      "png_size": [
+        424,
+        408
+      ],
+      "treatment": "官网 C1/D1 原图底图＋矢量数字",
+      "source_url": "https://lycee-tcg.com/rule/images/cost_2.png",
+      "reference_card_url": "https://lycee-tcg.com/card/card_detail.pl?cardno=LO-0131"
+    },
+    "[D4]": {
+      "label": "D4",
+      "category": "special_cost",
+      "source_label": "D4",
+      "visible_text_or_symbol": "4",
+      "svg": "SVG/02_特殊代价/D4.svg",
+      "png": "PNG/02_特殊代价/D4.png",
+      "png_size": [
+        424,
+        408
+      ],
+      "treatment": "官网 C1/D1 原图底图＋矢量数字",
+      "source_url": "https://lycee-tcg.com/rule/images/cost_2.png",
+      "reference_card_url": "https://lycee-tcg.com/card/card_detail.pl?cardno=LO-0590"
+    },
+    "[T]": {
+      "label": "T",
+      "category": "special_cost",
+      "source_label": "T",
+      "visible_text_or_symbol": "转向箭头",
+      "svg": "SVG/02_特殊代价/T.svg",
+      "png": "PNG/02_特殊代价/T.png",
+      "png_size": [
+        51,
+        51
+      ],
+      "treatment": "原 PNG 内嵌于 SVG",
+      "source_url": "https://lycee-tcg.com/rule/images/cost_1.png",
+      "reference_card_url": ""
+    },
+    "[COST能力]": {
+      "label": "COST能力",
+      "category": "ability",
+      "source_label": "コスト",
+      "visible_text_or_symbol": "COST能力",
+      "svg": "SVG/03_能力标签/COST能力.svg",
+      "png": "PNG/03_能力标签/COST能力.png",
+      "png_size": [
+        1032,
+        408
+      ],
+      "treatment": "官网橙色底图＋矢量换字",
+      "source_url": "https://lycee-tcg.com/rule/images/ability_4.png",
+      "reference_card_url": ""
+    },
+    "[切札]": {
+      "label": "切札",
+      "category": "ability",
+      "source_label": "切札",
+      "visible_text_or_symbol": "切札",
+      "svg": "SVG/03_能力标签/切札.svg",
+      "png": "PNG/03_能力标签/切札.png",
+      "png_size": [
+        87,
+        52
+      ],
+      "treatment": "原 PNG 内嵌于 SVG",
+      "source_url": "https://lycee-tcg.com/rule/images/ability_6.png",
+      "reference_card_url": ""
+    },
+    "[宣言]": {
+      "label": "宣言",
+      "category": "ability",
+      "source_label": "宣言",
+      "visible_text_or_symbol": "宣言",
+      "svg": "SVG/03_能力标签/宣言.svg",
+      "png": "PNG/03_能力标签/宣言.png",
+      "png_size": [
+        87,
+        51
+      ],
+      "treatment": "原 PNG 内嵌于 SVG",
+      "source_url": "https://lycee-tcg.com/rule/images/ability_1.png",
+      "reference_card_url": ""
+    },
+    "[常时]": {
+      "label": "常时",
+      "category": "ability",
+      "source_label": "常時",
+      "visible_text_or_symbol": "常時",
+      "svg": "SVG/03_能力标签/常时.svg",
+      "png": "PNG/03_能力标签/常时.png",
+      "png_size": [
+        87,
+        52
+      ],
+      "treatment": "原 PNG 内嵌于 SVG",
+      "source_url": "https://lycee-tcg.com/rule/images/ability_3.png",
+      "reference_card_url": ""
+    },
+    "[手牌宣言]": {
+      "label": "手牌宣言",
+      "category": "ability",
+      "source_label": "手札宣言",
+      "visible_text_or_symbol": "手札宣言",
+      "svg": "SVG/03_能力标签/手牌宣言.svg",
+      "png": "PNG/03_能力标签/手牌宣言.png",
+      "png_size": [
+        139,
+        51
+      ],
+      "treatment": "原 PNG 内嵌于 SVG",
+      "source_url": "https://lycee-tcg.com/rule/images/ability_5.png",
+      "reference_card_url": ""
+    },
+    "[诱发]": {
+      "label": "诱发",
+      "category": "ability",
+      "source_label": "誘発",
+      "visible_text_or_symbol": "誘発",
+      "svg": "SVG/03_能力标签/诱发.svg",
+      "png": "PNG/03_能力标签/诱发.png",
+      "png_size": [
+        87,
+        51
+      ],
+      "treatment": "原 PNG 内嵌于 SVG",
+      "source_url": "https://lycee-tcg.com/rule/images/ability_2.png",
+      "reference_card_url": ""
+    }
+  }
+}

@@ -21,6 +21,8 @@ import CardSearch from "./CardSearch.vue";
 import OrbitButton from "./OrbitButton.vue";
 import { Trash2 } from "lucide-vue-next";
 import { officialDeckUrl } from '#shared/domain/official-deck';
+import { cardFaceLanguages, type LocalizedCardFaces } from '#shared/domain/card-faces';
+import { addLocalizedTtsSync } from '~/utils/tts-card-sync';
 const state = useShowcase(),
   library = usePracticeDecks(),
   route = useRoute(),
@@ -42,6 +44,8 @@ const source = ref(transfer.value ? "imported" : ""),
   previewPage = ref(0),
   custom = ref<Record<string, number>>({});
 const uploadingBack = ref(false), deletingBack = ref(""), downloading = ref(false);
+const faceLanguage = ref('original');
+const ttsReady = ref(false);
 const officialUrl = ref(''), officialBusy = ref(false), officialError = ref('');
 const officialDeck = ref<{name: string; quantities: Record<string, number>} | null>(null);
 async function importOfficial() {
@@ -95,36 +99,54 @@ async function regenerate() {
   const id = ++renderId;
   controller?.abort();
   controller = new AbortController();
+  const signal = controller.signal;
+  const tool = active.value;
+  const deck = { ...quantities.value };
+  const cards = state.catalog.byCode.value;
   error.value = "";
   pages.value = null;
   previewPage.value = 0;
-  if (active.value === "tts") {
-    try {
-      json.value = JSON.stringify(
-        makeTts(
-          name.value,
-          quantities.value,
-          state.catalog.byCode.value,
-          back.value,
-        ),
-        null,
-        2,
-      );
-    } catch (e) {
-      error.value = (e as Error).message;
-    }
-    busy.value = false;
-    return;
-  }
   busy.value = true;
+  ttsReady.value = false;
+  if (tool === 'tts') json.value = '';
   try {
+    let faces: Record<string, string> | undefined;
+    if (tool !== 'list' && faceLanguage.value === 'zh') {
+      const codes = [...new Set(printCards(deck, cards).map(card => card.code))];
+      faces = {};
+      if (codes.length) {
+        const localized = await $fetch<LocalizedCardFaces>('/api/cards/localized', {
+          method: 'POST', signal, body: { codes, prepare: tool === 'tts' },
+        });
+        if (id !== renderId) return;
+        if (localized.unavailable.length) {
+          const shown = localized.unavailable.slice(0, 8).join('、');
+          const remaining = localized.unavailable.length > 8 ? ' 等' : '';
+          throw new Error(`${shown}${remaining}（${localized.unavailable.length} 种）暂缺汉化卡图。可改用原版卡图导出。`);
+        }
+        for (const code of codes) {
+          const face = localized.faces[code];
+          if (!face || face.sourceCode !== code) throw new Error(`这个版本的汉化卡图暂不可用：${code}`);
+          faces[code] = tool === 'tts' ? new URL(face.url, window.location.origin).href : face.url;
+        }
+      }
+    }
+
+    if (tool === 'tts') {
+      const save = makeTts(name.value, deck, cards, back.value, faces);
+      if (faces) addLocalizedTtsSync(save, deck, faces, window.location.origin);
+      json.value = JSON.stringify(save, null, 2);
+      ttsReady.value = true;
+      return;
+    }
     const result = await renderPrint(
       name.value,
-      quantities.value,
-      state.catalog.byCode.value,
+      deck,
+      cards,
       settings.value,
-      active.value === "list",
-      controller.signal,
+      tool === 'list',
+      signal,
+      faces,
     );
     if (id === renderId) {
       pages.value = result;
@@ -132,13 +154,16 @@ async function regenerate() {
         error.value = `${result.missing.length} 种卡图读取失败，请重试后导出：${result.missing.join("、")}`;
     }
   } catch (e) {
-    if (id === renderId) error.value = (e as Error).message;
+    if (id === renderId) {
+      const failure = e as Error & { data?: { message?: string } };
+      error.value = failure.data?.message || failure.message;
+    }
   } finally {
     if (id === renderId) busy.value = false;
   }
 }
 watch(
-  [active, source, name, back, quantities, settings],
+  [active, source, name, back, quantities, settings, faceLanguage],
   () => {
     clearTimeout(timer);
     renderId++;
@@ -150,6 +175,10 @@ watch(
   { deep: true },
 );
 watch(source, (value) => {
+  if (value === 'current') {
+    name.value = state.deckName.value;
+    return;
+  }
   const deck =
     value === 'official' ? officialDeck.value : value === "imported"
       ? transfer.value
@@ -228,7 +257,7 @@ async function removeBack(id: string) {
   }
 }
 async function download() {
-  if (busy.value || downloading.value || !count.value) return;
+  if (busy.value || downloading.value || !count.value || (active.value === 'tts' && !ttsReady.value)) return;
   downloading.value = true;
   try {
     if (active.value === "tts") {
@@ -317,6 +346,15 @@ const dimensions: [keyof PrintSettings, string][] = [
         </form>
         <label>卡组名称<input v-model="name" maxlength="100" /></label>
         <p>{{ count }} 张</p>
+        <ChoiceListbox
+          v-if="active !== 'list'"
+          v-model="faceLanguage"
+          label="卡图版本"
+          :options="cardFaceLanguages"
+        />
+        <p v-if="active === 'tts' && faceLanguage === 'zh'" class="p-muted">
+          导入后，右键桌上的 EasyLc 汉化同步方块，可在开局前检查并锁定卡图版本。
+        </p>
         <template v-if="active === 'tts'"
           ><ChoiceListbox
             v-model="back"
@@ -383,6 +421,7 @@ const dimensions: [keyof PrintSettings, string][] = [
             busy ||
             officialBusy ||
             !count ||
+            (active === 'tts' && !ttsReady) ||
             (active !== 'tts' && (!pages || !!pages.missing.length))
           "
           @click="download"

@@ -14,8 +14,7 @@ export interface RenderedPages {
   missing: string[];
 }
 const cache = new Map<string, Promise<HTMLImageElement>>();
-function load(card: Card) {
-  const src = cardTextureSource(card.img);
+function load(card: Card, src: string) {
   let pending = cache.get(src);
   if (!pending) {
     pending = new Promise<HTMLImageElement>((resolve, reject) => {
@@ -47,6 +46,7 @@ export async function renderPrint(
   settings: PrintSettings,
   list = false,
   signal?: AbortSignal,
+  localizedFaces?: Readonly<Record<string, string>>,
 ): Promise<RenderedPages> {
   const cards = printCards(q, catalog),
     unique = [...new Map(cards.map((c) => [c.code, c])).values()],
@@ -59,7 +59,9 @@ export async function renderPrint(
         if (signal?.aborted) throw new Error("cancelled");
         const c = unique[cursor++]!;
         try {
-          images.set(c.code, await load(c));
+          const src = localizedFaces ? localizedFaces[c.code] : cardTextureSource(c.img);
+          if (!src) throw new Error(c.code);
+          images.set(c.code, await load(c, src));
         } catch {
           missing.push(c.code);
         }

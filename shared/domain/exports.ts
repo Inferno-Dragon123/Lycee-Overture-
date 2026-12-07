@@ -66,6 +66,7 @@ export function makeTts(
   q: Record<string, number>,
   catalog: Map<string, Card>,
   back = officialBack,
+  localizedFaces?: Readonly<Record<string, string>>,
 ) {
   const cards = printCards(q, catalog),
     custom: Record<number, unknown> = {},
@@ -84,10 +85,14 @@ export function makeTts(
   let index = 100;
   for (const code of [...new Set(cards.map((c) => c.code))]) {
     const c = catalog.get(code)!;
+    const localized = localizedFaces?.[code];
+    if (localizedFaces && (!localized || !/^https?:\/\//u.test(localized))) {
+      throw new Error(`汉化卡图暂不可用：${code}`);
+    }
     const face = {
-      FaceURL: c.img.startsWith("/")
+      FaceURL: localized ?? (c.img.startsWith("/")
         ? `https://lycee-tcg.com/card/image/${code}.png`
-        : c.img,
+        : c.img),
       BackURL: back,
       NumWidth: 1,
       NumHeight: 1,

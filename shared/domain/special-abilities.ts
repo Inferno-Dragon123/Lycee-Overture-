@@ -1,4 +1,4 @@
-import { basicAbilityTerms, readBracket } from "./basic-abilities";
+import { basicAbilityTerms, readBracket } from "./basic-abilities.ts";
 export const specialAbilityTerms = [
   { value: "declare", label: "宣言", japanese: "宣言" },
   { value: "trigger", label: "诱发", japanese: "誘発" },

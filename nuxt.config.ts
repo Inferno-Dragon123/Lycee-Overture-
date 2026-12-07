@@ -1,5 +1,9 @@
 import tailwindcss from "@tailwindcss/vite";
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from "node:url";
+
+const localizationPreview = process.env.EASYLC_LOCALIZATION_PREVIEW_DIR;
+const previewDir = localizationPreview ? resolve(localizationPreview) : undefined;
 
 export default defineNuxtConfig({
   compatibilityDate: "2026-10-07",
@@ -11,6 +15,7 @@ export default defineNuxtConfig({
     legacyDatabaseUrl: '',
     workflowLegacySource: 'remote',
     catalogSource: 'assets',
+    cardLocalizationManifest: 'server/card-localization-assets/manifest.json',
     workflowAuthPublicOrigin: '',
     workflowLegacyIdentitySocket: '',
     workflowPublicOrigin: '',
@@ -19,13 +24,19 @@ export default defineNuxtConfig({
   modules: ["shadcn-nuxt"],
   shadcn: { prefix: "Ui", componentDir: "./app/components/ui" },
   css: ["~/assets/css/main.css"],
+  ...(previewDir ? { buildDir: join(previewDir, '.nuxt') } : {}),
   vite: { plugins: [tailwindcss()], worker: { format: "es" } },
   nitro: {
+    ...(previewDir ? {
+      output: { dir: join(previewDir, '.output') },
+      publicAssets: [{ dir: join(previewDir, 'images'), baseURL: '/localization-samples' }],
+    } : {}),
     serverAssets: [
       { baseName: 'rule-downloads', dir: fileURLToPath(new URL('./public/assets', import.meta.url)) },
+      ...(previewDir ? [{ baseName: 'localization-samples', dir: join(previewDir, 'images') }] : []),
       {
         baseName: "catalog",
-        dir: fileURLToPath(new URL("./data", import.meta.url)),
+        dir: previewDir ? join(previewDir, 'catalog') : fileURLToPath(new URL("./data", import.meta.url)),
       },
     ],
     compressPublicAssets: true,

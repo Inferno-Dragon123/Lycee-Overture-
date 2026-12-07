@@ -7,3 +7,5 @@
 Nuxt、Vue、Headless UI、Reka UI、shadcn-vue、Lucide、Three.js、Tiptap、idb-keyval及jsPDF等采用各自开源许可。具体版本及第三方依赖以两份`package-lock.json`和安装包 LICENSE 为准。FlexSearch为Apache-2.0；Geist字体为SIL Open Font License；sharp及libvips依赖采用相应Apache-2.0/LGPL许可。GSAP使用其GreenSock标准许可：<https://gsap.com/standard-license/>，不笼统视为MIT。
 
 本说明不是对第三方卡牌、译文或规则内容的许可授予。
+
+汉化卡面渲染使用霞鹜文楷 v1.530 Regular，按 SIL Open Font License 1.1 随附[字体许可证](server/card-localization-assets/OFL.txt)。运行时图标的来源记录在[图标映射](server/card-localization-assets/icons/图标映射.json)。

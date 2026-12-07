@@ -38,6 +38,7 @@ import "~/assets/css/orbit-actions.css";
 import "~/assets/css/home-rendering.css";
 import OrbitBackground from "./OrbitBackground.vue";
 import ConceptPages from "./ConceptPages.vue";
+import CardDetailArtwork from "./CardDetailArtwork.vue";
 import EasyLcLogo from "./EasyLcLogo.vue";
 import DeckLoomV3 from "./deck/DeckLoomV3.vue";
 import { DECK_CARD_LIMIT } from "#shared/domain/deck";
@@ -608,11 +609,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", closeWithEscape));
             >完整卡牌详情，数量操作同步当前本地卡组。</DialogDescription
           ><div class="p-detail-close-row"><span>卡牌详情</span><DialogClose v-bind="iconActionAttrs" class="p-icon" aria-label="关闭详情"><X /></DialogClose></div>
           <div v-if="selected" class="p-detail-body">
-            <img
-              :src="selected.img"
-              :alt="selected.name"
-              class="p-detail-art"
-            />
+            <CardDetailArtwork :key="selected.code" :code="selected.code" :image="selected.img" :name="selected.name" />
             <div class="p-detail-info">
               <span class="p-kicker"
                 >{{ selected.code }} · {{ selected.rarity }}</span
